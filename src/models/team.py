@@ -6,7 +6,8 @@ class Team(BaseModel):
     name: str
     color: str
     players: list[Player]
-    ready: bool = False
+    ready: bool = False,
+    position: tuple[float, float, float]
 
     @field_validator("players")
     def validate_players(cls, players):

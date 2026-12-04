@@ -6,7 +6,8 @@ from src.models.requests import RoomCreateRequest
 import uuid
 from dotenv import load_dotenv
 load_dotenv()
-from src.helpers import get_room_or_404, update_room, all_ready, send_rooms, connection_manager
+from src.helpers import get_room_or_404, update_room, all_ready, send_rooms
+from src.managers import connection_manager
 
 router = APIRouter(prefix="/rooms")
 manager = connection_manager
@@ -28,7 +29,16 @@ async def create_room(data: RoomCreateRequest):
         "teams": [],
         "lobby": [],
         "ready_players": {},
-        "countdown_seconds": 5
+        "countdown_seconds": 5,
+        "cards_state": {
+            "card3": 0,
+            "card4": 0,
+            "card5": 0
+        },
+        "current_team": {
+            "team": 0,
+            "player": 0
+        }
     }
 
     supabase.table("rooms").insert(room).execute()

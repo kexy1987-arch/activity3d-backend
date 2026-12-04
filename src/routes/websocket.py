@@ -1,9 +1,11 @@
 from fastapi import WebSocket, WebSocketDisconnect, APIRouter
-from src.helpers import get_room_or_404, send_room_list, room_manager, connection_manager
+from src.helpers import get_room_or_404, send_room_list, get_game
 from src.supabase_client import supabase
+from src.managers import room_manager, connection_manager, game_connection_manager
 
 
 manager = connection_manager
+game_connection = game_connection_manager
 router = APIRouter(prefix="/ws")
 
 # -------------------------
@@ -43,4 +45,27 @@ async def rooms_ws(websocket: WebSocket):
             await websocket.receive_text()
     except WebSocketDisconnect:
         room_manager.disconnect(websocket)
+
+# -------------------------
+# Game WebSocket endpoint
+# -------------------------
+
+@router.websocket("/game/{room_id}")
+async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
+
+    await game_connection.connect(room_id, websocket, player_id)
+    room = get_room_or_404(room_id)
+    game = await get_game(room_id)
+    
+    await manager.broadcast(room_id, {
+        "event": "New Connection",
+        "room": room,
+        "game": game
+        })
+
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        game_connection.disconnect(room_id, websocket)
 

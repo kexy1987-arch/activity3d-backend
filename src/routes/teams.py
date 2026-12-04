@@ -4,7 +4,8 @@ import uuid
 import asyncio
 from dotenv import load_dotenv
 load_dotenv()
-from src.helpers import all_ready, get_room_or_404, run_countdown, update_room, to_json_safe, connection_manager, find_player_team
+from src.helpers import all_ready, get_room_or_404, run_countdown, update_room, to_json_safe, find_player_team
+from src.managers import connection_manager
 
 manager = connection_manager
 router = APIRouter(prefix="/teams")
@@ -27,7 +28,8 @@ async def create_team(room_id: str, color: str, player: Player):
         name=f"Team {len(teams) + 1}", 
         color= color,
         players=[],
-        ready=False
+        ready=False,
+        position=[len(teams), 0.1, -47]
     ).model_dump(mode="json")
     teams.append(team)
         

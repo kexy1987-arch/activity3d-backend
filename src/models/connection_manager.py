@@ -1,4 +1,12 @@
 from fastapi import WebSocket
+from src.supabase_client import supabase
+from fastapi import HTTPException
+
+def get_room_or_404(room_id: str) -> dict:
+    result = supabase.table("rooms").select("*").eq("id", room_id).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Room not found")
+    return result.data[0]
 
 # -----------------------------
 # Room connection manager
@@ -10,18 +18,23 @@ class ConnectionManager:
         self.active_players: list[str] = []
 
     async def connect(self, room_id: str, websocket: WebSocket, player_id: str):
-        await websocket.accept()
-        self.active_players.append(player_id)
-        self.rooms.setdefault(room_id, []).append({
-            "ws": websocket,
-            "player_id": player_id,
+            await websocket.accept()
+            
+            self.active_players.append({
+                "room_id": room_id, 
+                "player_id": player_id
+                })
+            
+            self.rooms.setdefault(room_id, []).append({
+                "ws": websocket,
+                "player_id": player_id,
+                })
+            
+            await self.broadcast(room_id, {
+                "event": "player_joined",
+                "connected_player_id": player_id,
+                "active_player_ids": [p["player_id"] for p in self.active_players if p["room_id"] == room_id]
             })
-        
-        await self.broadcast(room_id, {
-            "event": "player_joined",
-            "connected_player_id": player_id,
-            "active_player_ids": self.active_players
-        })
         
 
     async def disconnect(self, room_id: str, websocket: WebSocket):
@@ -35,7 +48,10 @@ class ConnectionManager:
                 break
 
         if disconnected_player in self.active_players:
-            self.active_players.remove(disconnected_player)
+            self.active_players = [p for p in self.active_players if not (
+                p["player_id"] == disconnected_player
+                and p["room_id"] == room_id
+            )]
     
         await self.broadcast(room_id, {
             "event": "player_disconnected",
@@ -83,3 +99,76 @@ class RoomListConnectionManager:
         for ws in self.active:
             await ws.send_json(message)
 
+# -------------------------------
+# Game Loop connection manager
+# -------------------------------
+
+class GameLoopConnectionManager:
+    def __init__(self):
+        self.rooms: dict[str, list[dict]] = {}
+        self.active_players: list[dict] = []
+
+    async def connect(self, room_id: str, websocket: WebSocket, player_id: str):
+        await websocket.accept()
+        
+        self.active_players.append({
+            "room_id": room_id, 
+            "player_id": player_id
+            })
+        
+        self.rooms.setdefault(room_id, []).append({
+            "ws": websocket,
+            "player_id": player_id,
+            })
+
+        room = get_room_or_404(room_id)
+        
+        await self.broadcast(room_id, {
+            "event": "player_joined",
+            "connected_player_id": player_id,
+            "room": room,
+            "active_player_ids": [p["player_id"] for p in self.active_players if p["room_id"] == room_id]
+        })
+        
+
+    async def disconnect(self, room_id: str, websocket: WebSocket):
+        if room_id not in self.rooms:
+            return
+
+        disconnected_player = None
+        for conn in self.rooms[room_id]:
+            if conn["ws"] is websocket:
+                disconnected_player = conn["player_id"]
+                break
+
+        if disconnected_player in self.active_players:
+            self.active_players = [p for p in self.active_players if not (
+                p["player_id"] == disconnected_player
+                and p["room_id"] == room_id
+            )]
+    
+        await self.broadcast(room_id, {
+            "event": "player_disconnected",
+            "disconnected_player_id": disconnected_player,
+            "active_player_ids": self.active_players
+        })
+        
+        self.rooms[room_id] = [
+            conn for conn in self.rooms[room_id]
+            if conn["ws"] is not websocket
+        ]
+
+        
+
+    async def broadcast(self, room_id: str, message: dict):
+        conns = self.rooms.get(room_id, [])
+        alive_conns = []
+        for conn in conns:
+            try:
+                await conn["ws"].send_json(message)
+                alive_conns.append(conn)
+            except Exception:
+                pass
+        self.rooms[room_id] = alive_conns
+
+        return len(alive_conns)
