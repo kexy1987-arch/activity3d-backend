@@ -5,8 +5,8 @@ from src.models import Team
 class Game:
 
     def __init__(self):
-        self.room: Room = None
-        self.teams: list[Team] = []
+        self.room: dict = None
+        self.teams: list[dict] = []
         self.teams_len: int = 0
         self.current_team_index: int = 0
         self.round: int = 0
@@ -18,9 +18,12 @@ class Game:
 
     async def load(self, room_id: str):
         if(not self.room):
-            self.room = await get_room_or_404(room_id)
             
-            self.teams: list[Team] = self.room.teams
+            room = get_room_or_404(room_id)
+
+            self.room = room
+            
+            self.teams: list[Team] = room["teams"]
             
             self.teams_len = len(self.teams)
 
