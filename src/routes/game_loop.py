@@ -5,7 +5,7 @@ from src.managers import card_manager, game_manager, game_connection_manager
 router = APIRouter(prefix="/game")
 connection_manager = game_connection_manager
 
-@router.post("/get-card")
+@router.get("/get-card")
 async def get_card(score: int):
     await card_manager.load()
     card = await card_manager.get_card(score)
