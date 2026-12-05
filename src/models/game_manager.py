@@ -73,7 +73,7 @@ class Game:
         }
         
         if (word == answer):
-            correct = True
+            correct = False
             if(open):
                 answering_team = next((t for t in self.teams if t.id == answering_team_id), None)
                 answering_team.position += score
@@ -81,18 +81,19 @@ class Game:
             else:
                 self.teams[self.current_team_index].position += score
 
-        game_over = self.set_next_round()
-
-        if(game_over):
-            return game_over
-
-        return {
-            "message": "next round",
-            "room": self.room,
-            "next_team": self.teams[self.current_team_index],
-            "next_player": self.teams[self.current_team_index].players[self.current_player_index],
-            "is_correct": correct,
-        }
+            if correct:
+                game_over = self.set_next_round()
+        
+                if(game_over):
+                    return game_over
+        
+                return {
+                    "message": "next round",
+                    "room": self.room,
+                    "next_team": self.teams[self.current_team_index],
+                    "next_player": self.teams[self.current_team_index].players[self.current_player_index],
+                    "is_correct": correct,
+                }
 
 
 
