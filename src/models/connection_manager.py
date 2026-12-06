@@ -110,6 +110,9 @@ class GameLoopConnectionManager:
 
     async def connect(self, room_id: str, websocket: WebSocket, player_id: str):
         await websocket.accept()
+
+        if any( p["room_id"] == room_id and p["player_id"] == player_id for p in self.active_players ):
+            return
         
         self.active_players.append({
             "room_id": room_id, 
@@ -136,16 +139,17 @@ class GameLoopConnectionManager:
             return
 
         disconnected_player = None
+
         for conn in self.rooms[room_id]:
             if conn["ws"] is websocket:
                 disconnected_player = conn["player_id"]
                 break
 
-        if disconnected_player in self.active_players:
-            self.active_players = [p for p in self.active_players if not (
-                p["player_id"] == disconnected_player
-                and p["room_id"] == room_id
-            )]
+        
+        self.active_players = [p for p in self.active_players if not (
+            p["player_id"] == disconnected_player
+            and p["room_id"] == room_id
+        )]
     
         await self.broadcast(room_id, {
             "event": "player_disconnected",

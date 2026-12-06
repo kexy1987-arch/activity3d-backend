@@ -44,7 +44,7 @@ async def rooms_ws(websocket: WebSocket):
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:
-        room_manager.disconnect(websocket)
+        await room_manager.disconnect(websocket)
 
 # -------------------------
 # Game WebSocket endpoint
@@ -55,7 +55,7 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
 
     await game_connection.connect(room_id, websocket, player_id)
     room = get_room_or_404(room_id)
-    game = await get_game(room_id)
+    game = get_game(room_id)
     
     await manager.broadcast(room_id, {
         "event": "New Connection",
@@ -67,5 +67,5 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:
-        game_connection.disconnect(room_id, websocket)
+        await game_connection.disconnect(room_id, websocket)
 

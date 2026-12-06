@@ -1,6 +1,4 @@
 from src.helpers import get_room_or_404
-from src.models.room import Room
-from src.models import Team
 
 class Game:
 
@@ -12,9 +10,9 @@ class Game:
         self.round: int = 0
         self.current_player_index: int = 0
 
-        self.next_team: Team = None
+        self.next_team: dict = None
         self.current_player_id: str = None
-        self.finished_teams: list[Team] = []
+        self.finished_teams: list[dict] = []
 
     async def load(self, room_id: str):
         if(not self.room):
@@ -23,12 +21,14 @@ class Game:
 
             self.room = room
             
-            self.teams: list[Team] = room["teams"]
+            self.teams: list[dict] = room["teams"]
+
+            print("Teams", self.teams)
             
             self.teams_len = len(self.teams)
 
     def set_next_round(self):
-        if self.teams[self.current_team_index].position >= 50:
+        if self.teams[self.current_team_index]["position"] >= 50:
             
             finished_team = self.teams[self.current_team_index]
             
@@ -55,45 +55,47 @@ class Game:
 
         self.round += 1
 
-        if self.round % self.teams_len == 0:
+        if self.round % self.teams_len == 0 and self.round is not 0:
             
             if self.current_player_index == 0:
-                self.current_player_index = len(self.teams[self.current_team_index].players) - 1
+                self.current_player_index = len(self.teams[self.current_team_index]["players"]) - 1
             
             else:
                 self.current_player_index = 0
 
         
         
+# check answer
     
     async def check_answer(self, word: str, answer: str, answering_team_id: str, score: int, open: bool):
-        correct = {
+        
+        if (word == answer):
+            if(open):
+                answering_team = next((t for t in self.teams if t["id"] == answering_team_id), None)
+                answering_team["position"] += score
+                
+            else:
+                self.teams[self.current_team_index]["position"] += score
+
+            game_over = self.set_next_round()
+        
+            if(game_over):
+                return game_over
+        
+            return {
+                "message": "next round",
+                "room": self.room,
+                "next_team": self.teams[self.current_team_index],
+                "next_player": self.teams[self.current_team_index]["players"][self.current_player_index],
+                "is_correct": True,
+                "answering_team_id": answering_team_id
+            }
+
+        return {
+            "message": "wrong answer",
             "is_correct": False,
             "answering_team_id": answering_team_id
         }
-        
-        if (word == answer):
-            correct = False
-            if(open):
-                answering_team = next((t for t in self.teams if t.id == answering_team_id), None)
-                answering_team.position += score
-                
-            else:
-                self.teams[self.current_team_index].position += score
-
-            if correct:
-                game_over = self.set_next_round()
-        
-                if(game_over):
-                    return game_over
-        
-                return {
-                    "message": "next round",
-                    "room": self.room,
-                    "next_team": self.teams[self.current_team_index],
-                    "next_player": self.teams[self.current_team_index].players[self.current_player_index],
-                    "is_correct": correct,
-                }
 
 
 
