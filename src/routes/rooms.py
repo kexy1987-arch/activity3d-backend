@@ -29,16 +29,7 @@ async def create_room(data: RoomCreateRequest):
         "teams": [],
         "lobby": [],
         "ready_players": {},
-        "countdown_seconds": 5,
-        "cards_state": {
-            "card3": 0,
-            "card4": 0,
-            "card5": 0
-        },
-        "current_team": {
-            "team": 0,
-            "player": 0
-        }
+        "countdown_seconds": 5
     }
 
     supabase.table("rooms").insert(room).execute()
