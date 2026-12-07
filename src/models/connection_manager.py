@@ -176,3 +176,20 @@ class GameLoopConnectionManager:
         self.rooms[room_id] = alive_conns
 
         return len(alive_conns)
+
+    async def send_to_player(self, room_id: str, target_id:str, message: dict):
+        conns = self.rooms.get(room_id, [])
+
+        for conn in conns:
+            if conn["player_id"] == target_id:
+                await conn["ws"].send_json(message)
+                return
+
+    async def send_to_others(self, room_id: str, sender_id:str, message: dict):
+            conns = self.rooms.get(room_id, [])
+    
+            for conn in conns:
+                if conn["player_id"] != sender_id:
+                    await conn["ws"].send_json(message)
+            
+            return

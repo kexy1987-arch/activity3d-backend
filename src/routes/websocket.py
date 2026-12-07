@@ -55,7 +55,7 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
 
     await game_connection.connect(room_id, websocket, player_id)
     room = get_room_or_404(room_id)
-    game = get_game(room_id)
+    game = await get_game(room_id)
     
     await manager.broadcast(room_id, {
         "event": "New Connection",
@@ -65,7 +65,24 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
 
     try:
         while True:
-            await websocket.receive_text()
+            data = await websocket.receive_json()
+
+            if data["event"] == "camera":
+                await game_connection.send_to_others(
+                    room_id,
+                    player_id,
+                    {
+                        "event": "camera",
+                        "type": data["type"],
+                        "from_player_id": player_id,
+                        "offer": data.get("offer"),
+                        "answer": data.get("answer"),
+                        "candidate": data.get("candidate"),
+                    }
+                )
+
+                print("CAMERA")
+
     except WebSocketDisconnect:
         await game_connection.disconnect(room_id, websocket)
 
