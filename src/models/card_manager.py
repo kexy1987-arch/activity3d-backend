@@ -68,7 +68,7 @@ class Cards:
 
         
 
-    async def get_card(self, score: int):
+    async def get_card(self, score: int, field: str):
         try:
             if score not in range(3, 6):
                 raise HTTPException(
@@ -79,7 +79,7 @@ class Cards:
 
             obj: dict = {
                 "ok": True,
-                "card": card
+                "word": card[field]
             }
         
             return obj

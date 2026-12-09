@@ -81,7 +81,15 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
                     }
                 )
 
-                print("CAMERA")
+            if data["event"] == "card":
+                await game_connection.send_to_others(
+                    room_id,
+                    player_id,
+                    {
+                        "event": "card",
+                        "word": data["word"]
+                    }
+                )
 
     except WebSocketDisconnect:
         await game_connection.disconnect(room_id, websocket)

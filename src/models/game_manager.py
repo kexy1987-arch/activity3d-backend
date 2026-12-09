@@ -22,8 +22,6 @@ class Game:
             self.room = room
             
             self.teams: list[dict] = room["teams"]
-
-            print("Teams", self.teams)
             
             self.teams_len = len(self.teams)
 
