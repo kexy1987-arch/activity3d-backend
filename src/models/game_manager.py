@@ -72,7 +72,7 @@ class Game:
 # check answer
     
     async def check_answer(self, word: str, answer: str, answering_team_id: str, score: int, open: bool):
-        ai_client = AsyncOpenAI(api_key=os.environ["OPEN_AI_KEY"])
+        ai_client = AsyncOpenAI(api_key=os.environ["OPEN_AI_API_KEY"])
 
         res = await ai_client.responses.parse(
             model = "gpt-4o-mini",
