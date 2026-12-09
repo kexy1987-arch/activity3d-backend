@@ -1,4 +1,10 @@
 from src.helpers import get_room_or_404
+from openai import AsyncOpenAI
+import os
+from pydantic import BaseModel
+
+class AnswerCheck(BaseModel):
+        correct: bool
 
 class Game:
 
@@ -66,10 +72,36 @@ class Game:
 # check answer
     
     async def check_answer(self, word: str, answer: str, answering_team_id: str, score: int, open: bool):
+        ai_client = AsyncOpenAI(api_key=os.environ["OPEN_AI_KEY"])
+
+        res = await ai_client.responses.parse(
+            model = "gpt-4o-mini",
+            input=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a judge in the Activity game. "
+                        "Determine whether the answer matches word. "
+                        "Accept synonyms, plural/singular forms, common alternative spellings, and close meanings. "
+                        "Reject unrelated words. "
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": f"word: {word.lower().strip()}\nanswer: {answer.lower().strip()}"
+                }
+            ],
+            text_format=self.AnswerCheck
+        )
+
+        is_correct = res.output_parsed.correct
         
-        if (word == answer):
+        if (is_correct):
             if(open):
                 answering_team = next((t for t in self.teams if t["id"] == answering_team_id), None)
+                if not answering_team:
+                    raise ValueError("Team not found")
+                
                 answering_team["position"] += score
                 
             else:
