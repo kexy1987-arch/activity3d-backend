@@ -91,6 +91,25 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
                     }
                 )
 
+            if data["event"] == "start_drawing":
+                await game_connection.send_to_others(
+                    room_id,
+                    player_id,
+                    {
+                        "event": "start_drawing",
+                        "pos": data["pos"]
+                    }
+                )
+
+            if data["event"] == "clear_canvas":
+                await game_connection.send_to_others(
+                    room_id,
+                    player_id,
+                    {
+                        "event": "clear_canvas"
+                    }
+                )
+
     except WebSocketDisconnect:
         await game_connection.disconnect(room_id, websocket)
 
