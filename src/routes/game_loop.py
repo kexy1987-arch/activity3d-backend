@@ -22,7 +22,7 @@ async def check_answer(data: CheckAnswerReques):
 
     print("word:", word)
     
-    answer_res = await game_manager.check_answer(word, data.answer, data.answering_team_id, data.score, data.open)
+    answer_res = await game_manager.check_answer(word, data.answer, data.answering_team_id, data.score, data.open, data.room_id)
 
     await connection_manager.broadcast(data.room_id, {
         "answer_res": answer_res

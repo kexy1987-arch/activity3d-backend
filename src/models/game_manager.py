@@ -2,6 +2,7 @@ from src.helpers import get_room_or_404
 from openai import AsyncOpenAI
 import os
 from pydantic import BaseModel
+from src.supabase_client import supabase
 
 class AnswerCheck(BaseModel):
         correct: bool
@@ -71,7 +72,7 @@ class Game:
         
 # check answer
     
-    async def check_answer(self, word: str, answer: str, answering_team_id: str, score: int, open: bool):
+    async def check_answer(self, word: str, answer: str, answering_team_id: str, score: int, open: bool, room_id: str):
         ai_client = AsyncOpenAI(api_key=os.environ["OPEN_AI_API_KEY"])
 
         res = await ai_client.responses.parse(
@@ -91,7 +92,7 @@ class Game:
                     "content": f"word: {word.lower().strip()}\nanswer: {answer.lower().strip()}"
                 }
             ],
-            text_format=self.AnswerCheck
+            text_format=AnswerCheck
         )
 
         is_correct = res.output_parsed.correct
@@ -103,6 +104,8 @@ class Game:
                     raise ValueError("Team not found")
                 
                 answering_team["position"] += score
+
+                supabase.table("rooms").update({"current_word": None}).eq("id", room_id).execute()
                 
             else:
                 self.teams[self.current_team_index]["position"] += score

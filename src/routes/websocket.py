@@ -81,13 +81,13 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
                     }
                 )
 
-            if data["event"] == "card":
+            if data["event"] == "drawing":
                 await game_connection.send_to_others(
                     room_id,
                     player_id,
                     {
-                        "event": "card",
-                        "word": data["word"]
+                        "event": "drawing",
+                        "pos": data["pos"]
                     }
                 )
 
