@@ -21,6 +21,9 @@ class Game:
         self.current_player_id: str = None
         self.finished_teams: list[dict] = []
 
+    def get_teams(self):
+        return self.teams
+
     async def load(self, room_id: str):
         if(not self.room):
             
@@ -114,6 +117,8 @@ class Game:
         
             if(game_over):
                 return game_over
+
+            supabase.table("rooms").update({"next_team_index": self.current_team_index, "next_player_index": self.current_player_index}).eq("id", room_id).execute()
         
             return {
                 "message": "next round",

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from src.supabase_client import supabase
 from src.managers import card_manager, game_manager, game_connection_manager
 from src.models import CheckAnswerReques
+from src.helpers import get_game
 
 router = APIRouter(prefix="/game")
 connection_manager = game_connection_manager
@@ -16,13 +17,13 @@ async def get_card(score: int, field: str, room_id):
 @router.post("/check-answer")
 async def check_answer(data: CheckAnswerReques):
     
-    await game_manager.load(data.room_id)
+    game = await get_game(data.room_id)
 
     word = supabase.table("rooms").select("current_word").eq("id", data.room_id).single().execute().data["current_word"]
 
     print("word:", word)
     
-    answer_res = await game_manager.check_answer(word, data.answer, data.answering_team_id, data.score, data.open, data.room_id)
+    answer_res = await game.check_answer(word, data.answer, data.answering_team_id, data.score, data.open, data.room_id)
 
     await connection_manager.broadcast(data.room_id, {
         "answer_res": answer_res

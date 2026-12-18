@@ -53,15 +53,15 @@ async def rooms_ws(websocket: WebSocket):
 @router.websocket("/game/{room_id}")
 async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
 
-    await game_connection.connect(room_id, websocket, player_id)
     room = get_room_or_404(room_id)
     game = await get_game(room_id)
-    
-    await manager.broadcast(room_id, {
-        "event": "New Connection",
-        "room": room,
-        "game": game
-        })
+
+    current_team_index = game.current_team_index;
+    current_player_index = game.current_player_index
+    teams = game.get_teams()
+    room["teams"] = teams
+
+    await game_connection.connect(room_id, websocket, player_id, room, current_team_index, current_player_index)
 
     try:
         while True:
@@ -107,6 +107,15 @@ async def game_ws(websocket: WebSocket, room_id: str, player_id: str):
                     player_id,
                     {
                         "event": "clear_canvas"
+                    }
+                )
+
+            if data["event"] == "card_selected":
+                await game_connection.send_to_others(
+                    room_id,
+                    player_id,
+                    {
+                        "event": "card_selected"
                     }
                 )
 

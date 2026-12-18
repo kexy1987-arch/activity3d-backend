@@ -2,6 +2,7 @@ from fastapi import WebSocket
 from src.supabase_client import supabase
 from fastapi import HTTPException
 
+
 def get_room_or_404(room_id: str) -> dict:
     result = supabase.table("rooms").select("*").eq("id", room_id).execute()
     if not result.data:
@@ -108,7 +109,7 @@ class GameLoopConnectionManager:
         self.rooms: dict[str, list[dict]] = {}
         self.active_players: list[dict] = []
 
-    async def connect(self, room_id: str, websocket: WebSocket, player_id: str):
+    async def connect(self, room_id: str, websocket: WebSocket, player_id: str, room, current_team_index: int, current_player_index: int):
         await websocket.accept()
 
         if any( p["room_id"] == room_id and p["player_id"] == player_id for p in self.active_players ):
@@ -123,14 +124,14 @@ class GameLoopConnectionManager:
             "ws": websocket,
             "player_id": player_id,
             })
-
-        room = get_room_or_404(room_id)
         
         await self.broadcast(room_id, {
             "event": "player_joined",
             "connected_player_id": player_id,
             "room": room,
-            "active_player_ids": [p["player_id"] for p in self.active_players if p["room_id"] == room_id]
+            "active_player_ids": [p["player_id"] for p in self.active_players if p["room_id"] == room_id],
+            "current_team_index": current_team_index,
+            "current_player_index": current_player_index
         })
         
 
